@@ -135,6 +135,7 @@ export interface Database {
           location: string | null
           start_date: string
           end_date: string
+          segments: Json | null
           status: string | null
           vp_solicitante: string | null
           responsable: string | null
@@ -150,6 +151,7 @@ export interface Database {
           location?: string | null
           start_date: string
           end_date: string
+          segments?: Json | null
           status?: string | null
           vp_solicitante?: string | null
           responsable?: string | null
@@ -165,6 +167,7 @@ export interface Database {
           location?: string | null
           start_date?: string
           end_date?: string
+          segments?: Json | null
           status?: string | null
           vp_solicitante?: string | null
           responsable?: string | null
@@ -199,35 +202,6 @@ export interface Database {
           created_at?: string
         }
       }
-      event_metrics: {
-        Row: {
-          id: string
-          event_id: string
-          cuentas_abiertas: number | null
-          tdd: number | null
-          reclamos: number | null
-          saldos_captados_bs: number | null
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          event_id: string
-          cuentas_abiertas?: number | null
-          tdd?: number | null
-          reclamos?: number | null
-          saldos_captados_bs?: number | null
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          event_id?: string
-          cuentas_abiertas?: number | null
-          tdd?: number | null
-          reclamos?: number | null
-          saldos_captados_bs?: number | null
-          updated_at?: string
-        }
-      }
       event_expenses: {
         Row: {
           id: string
@@ -240,6 +214,8 @@ export interface Database {
           gastos_tributarios_bs: number | null
           conductor_ayudante_bs: number | null
           mantenimiento_limpieza_bs: number | null
+          gasto_combustible_bs: number | null
+          distancia_km: number | null
           tasa_bcv: number | null
           total_usd: number | null
           status: string | null
@@ -256,7 +232,10 @@ export interface Database {
           gastos_tributarios_bs?: number | null
           conductor_ayudante_bs?: number | null
           mantenimiento_limpieza_bs?: number | null
+          gasto_combustible_bs?: number | null
+          distancia_km?: number | null
           tasa_bcv?: number | null
+          total_usd?: number | null
           status?: string | null
           updated_at?: string
         }
@@ -271,7 +250,10 @@ export interface Database {
           gastos_tributarios_bs?: number | null
           conductor_ayudante_bs?: number | null
           mantenimiento_limpieza_bs?: number | null
+          gasto_combustible_bs?: number | null
+          distancia_km?: number | null
           tasa_bcv?: number | null
+          total_usd?: number | null
           status?: string | null
           updated_at?: string
         }
@@ -339,6 +321,10 @@ export interface Database {
           cuentas_abiertas: number | null
           tdd: number | null
           reclamos: number | null
+          atm_consultas: number | null
+          atm_retiros: number | null
+          atm_cambio_clave: number | null
+          venta_pos: number | null
           created_at: string
           updated_at: string
         }
@@ -348,6 +334,10 @@ export interface Database {
           cuentas_abiertas?: number | null
           tdd?: number | null
           reclamos?: number | null
+          atm_consultas?: number | null
+          atm_retiros?: number | null
+          atm_cambio_clave?: number | null
+          venta_pos?: number | null
           created_at?: string
           updated_at?: string
         }
@@ -357,6 +347,10 @@ export interface Database {
           cuentas_abiertas?: number | null
           tdd?: number | null
           reclamos?: number | null
+          atm_consultas?: number | null
+          atm_retiros?: number | null
+          atm_cambio_clave?: number | null
+          venta_pos?: number | null
           created_at?: string
           updated_at?: string
         }
@@ -394,6 +388,165 @@ export interface Database {
           atm_cambio_clave?: number | null
           created_at?: string
           updated_at?: string
+        }
+      }
+      event_rentability_tracking: {
+        Row: {
+          id: string
+          event_id: string
+          month_date: string
+          month_index: number
+          saldo_activo: number | null
+          ingresos: number | null
+          costos: number | null
+          tasa_bcv: number | null
+          status: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          event_id: string
+          month_date: string
+          month_index: number
+          saldo_activo?: number | null
+          ingresos?: number | null
+          costos?: number | null
+          tasa_bcv?: number | null
+          status?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          event_id?: string
+          month_date?: string
+          month_index?: number
+          saldo_activo?: number | null
+          ingresos?: number | null
+          costos?: number | null
+          tasa_bcv?: number | null
+          status?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      registros_en_vivo: {
+        Row: {
+          id: string
+          event_id: string
+          fecha_registro: string
+          cedula_identidad: string
+          tipo_solicitud: string
+          modulo_cuenta: boolean | null
+          modulo_tdd: boolean | null
+          modulo_tdc_opcional: boolean | null
+          modulo_otras_operaciones: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          event_id: string
+          fecha_registro?: string
+          cedula_identidad: string
+          tipo_solicitud: string
+          modulo_cuenta?: boolean | null
+          modulo_tdd?: boolean | null
+          modulo_tdc_opcional?: boolean | null
+          modulo_otras_operaciones?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          event_id?: string
+          fecha_registro?: string
+          cedula_identidad?: string
+          tipo_solicitud?: string
+          modulo_cuenta?: boolean | null
+          modulo_tdd?: boolean | null
+          modulo_tdc_opcional?: boolean | null
+          modulo_otras_operaciones?: string | null
+          created_at?: string
+        }
+      }
+      live_config: {
+        Row: {
+          id: number
+          active_event_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          active_event_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          active_event_id?: string | null
+          updated_at?: string
+        }
+      }
+      user_sessions: {
+        Row: {
+          user_id: string
+          session_id: string
+          last_active: string
+        }
+        Insert: {
+          user_id: string
+          session_id: string
+          last_active?: string
+        }
+        Update: {
+          user_id?: string
+          session_id?: string
+          last_active?: string
+        }
+      }
+      user_activity_logs: {
+        Row: {
+          id: string
+          user_id: string | null
+          email: string | null
+          action: string
+          details: string | null
+          device_info: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          action: string
+          details?: string | null
+          device_info?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          action?: string
+          details?: string | null
+          device_info?: string | null
+          created_at?: string
+        }
+      }
+      profiles: {
+        Row: {
+          id: string
+          role: string
+          created_at: string
+        }
+        Insert: {
+          id: string
+          role?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          role?: string
+          created_at?: string
         }
       }
     }

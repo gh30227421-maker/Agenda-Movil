@@ -131,7 +131,13 @@ export default function CifrasSection() {
             onExportPDF={() => handleExport('pdf')}
             onExportExcel={() => handleExport('excel')}
           />
-          <CifrasImport />
+          <CifrasImport
+            filteredEvents={sortedEvents}
+            filterLabel={[
+              selectedMonths.length > 0 ? selectedMonths.map(m => months[Number(m)]).join('_') : 'Todos_Meses',
+              selectedUnitTypes.length > 0 ? selectedUnitTypes.join('_') : ''
+            ].filter(Boolean).join('_')}
+          />
           <button 
             onClick={() => openModal('cifras', true)}
             className="flex items-center justify-center gap-2 bg-[#009639] text-white px-5 h-10 rounded-xl font-medium hover:bg-[#007a2e] shadow-sm transition-colors whitespace-nowrap"

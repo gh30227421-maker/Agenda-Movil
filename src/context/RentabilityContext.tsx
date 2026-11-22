@@ -90,9 +90,15 @@ export function RentabilityProvider({ children }: { children: ReactNode }) {
             if (existingTracking.status !== 'Cerrado' || existingTracking.saldo_activo !== capturedBs || existingTracking.tasa_bcv !== eventRate) {
               trackingsToUpdate.push({
                 id: existingTracking.id,
+                event_id: ev.id,
+                month_date: existingTracking.month_date || generatedDates[i],
+                month_index: expectedMonthIndex,
                 saldo_activo: capturedBs,
+                ingresos: existingTracking.ingresos || 0,
+                costos: existingTracking.costos || 0,
                 tasa_bcv: eventRate,
-                status: 'Cerrado'
+                status: 'Cerrado',
+                updated_at: new Date().toISOString()
               });
             }
           }
@@ -113,21 +119,12 @@ export function RentabilityProvider({ children }: { children: ReactNode }) {
         needsRefetch = true;
       }
 
-      // Update legacy first months if needed
+      // Update legacy first months in a single batch upsert (eliminates N+1 sequential queries)
       if (trackingsToUpdate.length > 0) {
-        for (const updatePayload of trackingsToUpdate) {
-          const { error: upErr } = await (supabase as any)
-            .from('event_rentability_tracking')
-            .update({
-              saldo_activo: updatePayload.saldo_activo,
-              tasa_bcv: updatePayload.tasa_bcv,
-              status: updatePayload.status,
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', updatePayload.id);
-            
-          if (upErr) console.error('Error updating legacy tracking:', upErr);
-        }
+        const { error: upErr } = await (supabase as any)
+          .from('event_rentability_tracking')
+          .upsert(trackingsToUpdate, { onConflict: 'id' });
+        if (upErr) console.error('Error updating legacy tracking batch:', upErr);
         needsRefetch = true;
       }
 

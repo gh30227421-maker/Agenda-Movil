@@ -177,8 +177,12 @@ export default function PhotosManager() {
 
     try {
       setUploading(true);
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/events/photos', {
         method: 'POST',
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
         body: formData,
       });
       const data = await res.json();

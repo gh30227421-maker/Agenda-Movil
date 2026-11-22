@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
-      setIsAdmin(session?.user?.user_metadata?.role === 'admin');
+      setIsAdmin(session?.user?.app_metadata?.role === 'admin');
       setIsLoading(false);
     });
 
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
-      setIsAdmin(session?.user?.user_metadata?.role === 'admin');
+      setIsAdmin(session?.user?.app_metadata?.role === 'admin');
       setIsLoading(false);
     });
 

@@ -1,13 +1,50 @@
 import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+const ALLOWED_MIME_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif'
+};
+
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+async function getAuthenticatedClient(request: Request) {
+  const authHeader = request.headers.get('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+
+  const token = authHeader.replace('Bearer ', '').trim();
+  if (!token) return null;
+
+  const client = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false }
+  });
+
+  const { data: { user }, error } = await client.auth.getUser(token);
+  if (error || !user) return null;
+
+  return { client, user };
+}
 
 export async function POST(request: Request) {
   try {
+    const auth = await getAuthenticatedClient(request);
+    if (!auth) {
+      return NextResponse.json({ error: 'No autorizado. Inicie sesión nuevamente.' }, { status: 401 });
+    }
+
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    const eventId = formData.get('event_id') as string;
+    const eventId = (formData.get('event_id') as string)?.trim();
     const caption = formData.get('caption') as string;
-    const category = formData.get('category') as string || 'General';
+    const category = (formData.get('category') as string) || 'General';
 
     if (!file || !eventId) {
       return NextResponse.json(
@@ -16,14 +53,32 @@ export async function POST(request: Request) {
       );
     }
 
-    // Subir a Supabase Storage
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${eventId}/${crypto.randomUUID()}.${fileExt}`;
+    // Validar tamaño máximo (5 MB)
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: 'La imagen supera el límite máximo permitido de 5 MB.' },
+        { status: 400 }
+      );
+    }
 
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    // Validar tipo MIME permitido y asignar extensión segura
+    const safeExt = ALLOWED_MIME_TYPES[file.type];
+    if (!safeExt) {
+      return NextResponse.json(
+        { error: 'Formato de archivo no permitido. Solo se aceptan imágenes JPG, PNG, WEBP o GIF.' },
+        { status: 400 }
+      );
+    }
+
+    // Sanitizar eventId para evitar path traversal
+    const safeEventId = eventId.replace(/[^a-zA-Z0-9_-]/g, '');
+    const fileName = `${safeEventId}/${crypto.randomUUID()}.${safeExt}`;
+
+    const { error: uploadError } = await auth.client.storage
       .from('event_photos')
       .upload(fileName, file, {
         cacheControl: '3600',
+        contentType: file.type,
         upsert: false,
       });
 
@@ -32,21 +87,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Error al subir la imagen' }, { status: 500 });
     }
 
-    // Obtener la URL pública
-    const { data: publicUrlData } = supabase.storage
+    const { data: publicUrlData } = auth.client.storage
       .from('event_photos')
       .getPublicUrl(fileName);
 
     const publicUrl = publicUrlData.publicUrl;
 
-    // Guardar metadatos en la tabla event_photos
-    const { data: dbData, error: dbError } = await supabase
+    const { data: dbData, error: dbError } = await auth.client
       .from('event_photos')
       .insert({
         event_id: eventId,
         photo_url: publicUrl,
         caption: caption || null,
         category: category,
+        uploaded_by: auth.user.id
       } as any)
       .select()
       .single();
@@ -81,12 +135,17 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ data });
-  } catch (error: any) {
+  } catch {
     return NextResponse.json({ error: 'Error interno' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: Request) {
+  const auth = await getAuthenticatedClient(request);
+  if (!auth) {
+    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  }
+
   const { searchParams } = new URL(request.url);
   const photoId = searchParams.get('id');
 
@@ -95,8 +154,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    // Primero, obtener la URL para poder extraer la ruta del storage
-    const { data: photo, error: fetchError } = await supabase
+    const { data: photo, error: fetchError } = await auth.client
       .from('event_photos')
       .select('photo_url')
       .eq('id', photoId)
@@ -106,24 +164,21 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Foto no encontrada' }, { status: 404 });
     }
 
-    // Extraer ruta del storage desde la URL pública
-    // Formato URL: .../storage/v1/object/public/event_photos/{event_id}/{uuid}.{ext}
     const urlParts = (photo as any).photo_url.split('/event_photos/');
     if (urlParts.length > 1) {
       const storagePath = urlParts[1];
-      const { error: storageError } = await supabase.storage.from('event_photos').remove([storagePath]);
+      const { error: storageError } = await auth.client.storage.from('event_photos').remove([storagePath]);
       if (storageError) console.error('Error borrando de storage:', storageError);
     }
 
-    // Borrar de la base de datos
-    const { error: dbError } = await supabase.from('event_photos').delete().eq('id', photoId);
+    const { error: dbError } = await auth.client.from('event_photos').delete().eq('id', photoId);
 
     if (dbError) {
       return NextResponse.json({ error: 'Error al eliminar metadatos' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch {
     return NextResponse.json({ error: 'Error interno' }, { status: 500 });
   }
 }

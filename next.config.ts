@@ -23,12 +23,12 @@ const securityHeaders = [
   }
 ];
 
-const nextConfig: any = {
+const nextConfig: NextConfig = {
+  turbopack: {
+    root: process.cwd(),
+  },
   typescript: {
     ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
   async headers() {
     return [
