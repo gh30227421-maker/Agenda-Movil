@@ -154,7 +154,14 @@ export default function GastosSection() {
             onExportPDF={() => handleExport('pdf')}
             onExportExcel={() => handleExport('excel')}
           />
-          <GastosImport />
+          <GastosImport
+            filteredEvents={mobileEvents}
+            filterLabel={[
+              selectedMonths.length > 0 ? selectedMonths.map(m => months[Number(m)]).join('_') : 'Todos_Meses',
+              selectedUnitTypes.length > 0 ? selectedUnitTypes.join('_') : '',
+              selectedStatuses.length > 0 ? selectedStatuses.map(s => s === 'registered' ? 'Registrados' : 'Pendientes').join('_') : ''
+            ].filter(Boolean).join('_')}
+          />
           <button 
             onClick={() => openModal('gastos', true)}
             className="flex items-center gap-2 bg-[#FE5000] text-white px-5 h-10 rounded-xl font-medium hover:bg-[#e04700] shadow-sm transition-colors"
